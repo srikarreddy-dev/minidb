@@ -16,3 +16,6 @@ run: compile
 
 clean:
 	rm -rf build
+
+sql: compile
+	java -cp build/classes dev.srikar.minidb.SqlCli build/relational.db
