@@ -1,15 +1,17 @@
-.PHONY: test run clean
+SHELL := /bin/sh
+.PHONY: test run sql bench clean compile
 MAIN := $(shell find src/main/java -name '*.java')
 TEST := $(shell find src/test/java -name '*.java')
 
-test:
+compile:
 	mkdir -p build/classes
-	javac -d build/classes $(MAIN) $(TEST)
-	java -cp build/classes dev.srikar.minidb.MiniDbTest
+	javac --release 17 -d build/classes $(MAIN) $(TEST)
 
-run:
-	mkdir -p build/classes
-	javac -d build/classes $(MAIN)
+test: compile
+	java -cp build/classes dev.srikar.minidb.MiniDbTest
+	java -cp build/classes dev.srikar.minidb.RelationalTest
+
+run: compile
 	java -cp build/classes dev.srikar.minidb.MiniDbCli build/minidb.wal
 
 clean:
