@@ -9,10 +9,25 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['17', '21']
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: ${{ matrix.java }}
       - run: make test
+      - run: java -cp build/classes dev.srikar.minidb.SqlCli build/demo.db < examples/inventory.sql
+      - run: |
+          java -cp build/classes dev.srikar.minidb.Benchmark 1000 | tee build/benchmark.json
+          python -c 'import json; d=json.load(open("build/benchmark.json")); assert d["verified"] and d["transaction_rows"] == 1000'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minidb-benchmark-java-${{ matrix.java }}
+          path: build/benchmark.json
+          if-no-files-found: error

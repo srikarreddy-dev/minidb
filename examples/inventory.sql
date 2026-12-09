@@ -1,0 +1,13 @@
+CREATE TABLE inventory (id INT PRIMARY KEY, label TEXT, qty INT);
+BEGIN;
+INSERT INTO inventory VALUES (1, 'keyboard', 4);
+INSERT INTO inventory VALUES (2, 'mouse', 8);
+INSERT INTO inventory VALUES (3, 'keyboard', 2);
+COMMIT;
+CREATE INDEX by_label ON inventory (label);
+EXPLAIN SELECT * FROM inventory WHERE label = 'keyboard';
+SELECT id, qty FROM inventory WHERE label = 'keyboard';
+BEGIN;
+UPDATE inventory SET qty = 99 WHERE id = 1;
+ROLLBACK;
+SELECT * FROM inventory;
