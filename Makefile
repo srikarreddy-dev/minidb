@@ -19,3 +19,6 @@ clean:
 
 sql: compile
 	java -cp build/classes dev.srikar.minidb.SqlCli build/relational.db
+
+bench: compile
+	java -cp build/classes dev.srikar.minidb.Benchmark
