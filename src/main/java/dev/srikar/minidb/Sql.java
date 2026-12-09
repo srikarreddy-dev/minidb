@@ -1,8 +1,6 @@
 package dev.srikar.minidb;
 
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** Deliberately small SQL grammar. Parse the complete statement before execution. */
 final class Sql {
@@ -13,18 +11,34 @@ final class Sql {
     }
     record Statement(Kind kind, Action action) {}
     record Filter(String column, Object value) {}
-    private static final Pattern TOKEN = Pattern.compile("\\s+|[A-Za-z_][A-Za-z0-9_]*|-?[0-9]+|'(?:[^']|'')*'|[(),=*;]");
     private final List<String> tokens = new ArrayList<>();
     private int pos;
     private Sql(String input) {
         if(input == null || input.length() > 131072) throw new IllegalArgumentException("SQL length limit");
-        Matcher matcher=TOKEN.matcher(input);
         int offset=0;
         while(offset<input.length()){
-            matcher.region(offset,input.length());
-            if(!matcher.lookingAt())throw new IllegalArgumentException("invalid SQL token at "+offset);
-            String token=matcher.group();offset=matcher.end();
-            if(!token.isBlank())tokens.add(token);
+            char ch=input.charAt(offset);
+            if(Character.isWhitespace(ch)){offset++;continue;}
+            int begin=offset++;
+            if(ch=='\''){
+                boolean closed=false;
+                while(offset<input.length()){
+                    if(input.charAt(offset++)=='\''){
+                        if(offset<input.length()&&input.charAt(offset)=='\''){offset++;continue;}
+                        closed=true;break;
+                    }
+                }
+                if(!closed)throw new IllegalArgumentException("unterminated string");
+            }else if((ch>='A'&&ch<='Z')||(ch>='a'&&ch<='z')||ch=='_'){
+                while(offset<input.length()){
+                    char c=input.charAt(offset);
+                    if(!((c>='A'&&c<='Z')||(c>='a'&&c<='z')||(c>='0'&&c<='9')||c=='_'))break;
+                    offset++;
+                }
+            }else if(ch=='-'||(ch>='0'&&ch<='9')){
+                while(offset<input.length()&&input.charAt(offset)>='0'&&input.charAt(offset)<='9')offset++;
+            }else if("(),=*;".indexOf(ch)<0)throw new IllegalArgumentException("invalid SQL token at "+begin);
+            tokens.add(input.substring(begin,offset));
             if(tokens.size()>4096)throw new IllegalArgumentException("SQL token limit");
         }
     }

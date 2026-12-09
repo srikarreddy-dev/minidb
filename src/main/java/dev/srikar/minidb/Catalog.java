@@ -70,6 +70,10 @@ final class Catalog {
         void delete(int id) { List<Object> old=rows.remove(id); if(old!=null)removeIndex(id,old); }
         void update(List<Integer> keys,int col,Object value) {
             if(col==0)throw new IllegalArgumentException("primary key updates unsupported");
+            if(columns.get(col).type()==Type.INT ? !(value instanceof Integer) : !(value instanceof String))
+                throw new IllegalArgumentException("wrong update type");
+            if(value instanceof String s && s.getBytes(StandardCharsets.UTF_8).length>MAX_TEXT)
+                throw new IllegalArgumentException("text too large");
             for(int id:keys){List<Object> copy=new ArrayList<>(rows.get(id));copy.set(col,value);validate(copy);}
             for(int id:keys){List<Object> old=rows.get(id),copy=new ArrayList<>(old);copy.set(col,value);
                 removeIndex(id,old);rows.put(id,List.copyOf(copy));addIndex(id,copy);}

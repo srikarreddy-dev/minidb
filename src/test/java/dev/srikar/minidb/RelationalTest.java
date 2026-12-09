@@ -16,12 +16,22 @@ public final class RelationalTest {
         throw new AssertionError("expected "+type);
     }
     public static void main(String[] args) throws Exception {
+        if(args.length==2 && args[0].equals("crash-child")){
+            try(RelationalDb db=new RelationalDb(Path.of(args[1]),4);var s=db.session()){
+                s.execute("CREATE TABLE t (id INT PRIMARY KEY, val TEXT)");
+                s.execute("INSERT INTO t VALUES (1, 'committed')");
+                s.execute("BEGIN");s.execute("INSERT INTO t VALUES (2, 'uncommitted')");
+                Runtime.getRuntime().halt(23);
+            }
+            return;
+        }
         Path dir=Files.createTempDirectory("minidb-test-");
         try{
             pages(dir.resolve("pages.db"));
             sql(dir.resolve("sql.db"));
             isolation(dir.resolve("isolation.db"));
             randomized(dir.resolve("random.db"));
+            crash(dir.resolve("crash.db"));
         }finally{try(var paths=Files.walk(dir)){for(Path p:paths.sorted(Comparator.reverseOrder()).toList())Files.deleteIfExists(p);}}
         System.out.println("PASS: "+passed+" relational/page-store assertions");
     }
@@ -95,6 +105,16 @@ public final class RelationalTest {
             }finally{pool.shutdownNow();}
         }
         try(RelationalDb db=new RelationalDb(path,2);var s=db.session()){check(s.execute("SELECT * FROM t").rows().size()==2,"durable batch");}
+    }
+    static void crash(Path path)throws Exception{
+        String java=Path.of(System.getProperty("java.home"),"bin","java").toString();
+        Process child=new ProcessBuilder(java,"-cp",System.getProperty("java.class.path"),
+            RelationalTest.class.getName(),"crash-child",path.toString()).inheritIO().start();
+        if(!child.waitFor(20,TimeUnit.SECONDS)){child.destroyForcibly();throw new AssertionError("child timeout");}
+        check(child.exitValue()==23,"process halted without close");
+        try(RelationalDb db=new RelationalDb(path,4);var s=db.session()){
+            check(s.execute("SELECT * FROM t").rows().equals(List.of(List.of(1,"committed"))),"committed data survives halt; pending excluded");
+        }
     }
     static void randomized(Path path)throws Exception{
         TreeMap<Integer,Integer> expected=new TreeMap<>();
