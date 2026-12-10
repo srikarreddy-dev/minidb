@@ -1,0 +1,42 @@
+# MiniDB — product guide and edition specification
+
+**Public engineering preview; no paid edition is available.** Product focus: Offline inspection of committed relational page frames. Community and the merged preview are implemented; other tier descriptions are proposed requirements.
+
+## Setup and first workflow
+
+Java 17+ and Make. `make test` compiles and runs both test suites.
+
+Call `dev.srikar.minidb.StorageInspection.inspect(Path.of("build/inventory.db"))` from a Java application using the compiled classes, with the database closed. Inspect frame count, committed bytes, payload bytes and trailing bytes. A truncated tail is reported without mutation; invalid complete frames fail with IOException. Maximum inspected file size is 1 GiB. Use a synthetic database created by `make sql` first.
+
+## Verification and troubleshooting
+
+- Run the README verification commands on the checked-out revision.
+- [Post-merge CI evidence](https://github.com/srikarreddy-dev/minidb/actions/runs/48640393137) is historical, not a warranty.
+- Reproduce with synthetic inputs. Record commit, environment, configuration and sanitized errors in bug reports. Do not upload secrets or confidential data.
+- If a report is incomplete or fails, investigate rather than assuming a safe or correct result.
+
+## Edition specification
+
+| Edition | Scope | Release requirement |
+|---|---|---|
+| Community | Existing documented core | Available; version and limitations in README |
+| Pro | Read-only page-frame inspection; Versioned integrity report CLI, storage analysis and recovery guidance | Preview available; remaining features require documented API, positive and negative tests, clean-install verification and versioned outputs |
+| Team | Shared review reports and approved maintenance runbooks | Planned; demonstrate scope isolation, authorized collaboration, configuration history and conflict handling |
+| Enterprise | Authenticated service boundary, backup/restore verification, change records and durability review | Planned; threat model, least privilege, recovery/retention tests, independent review and support terms |
+| Commercial/OEM | Support, integration and separately negotiated add-ons | Not offered; ownership, dependency and written agreement review required |
+
+## Security and operational boundaries
+
+Educational single-process relational engine; CRC32 is not cryptographic integrity; no distributed SQL or live production inspection. No service-level agreement, hosted service or compliance certification is promised. Use only supported, trusted inputs.
+
+## Licensing and distribution
+
+Existing MIT grants remain unchanged. Publicly released preview code is not proprietary or paywalled. Future paid offerings may provide support, managed services or separately developed add-ons only after rights and dependency review. This guide sets no commercial terms, pricing, or entitlement service.
+
+## Release checklist
+
+- [ ] Complete remaining Pro functionality with end-to-end tests.
+- [ ] Complete Team and Enterprise isolation, governance and audit controls.
+- [ ] Confirm ownership and notices; obtain approval of commercial terms.
+- [ ] Publish versioned artifacts, user/administrator guides and upgrade/rollback notes.
+- [ ] Independently review and document support/security contact arrangements.
