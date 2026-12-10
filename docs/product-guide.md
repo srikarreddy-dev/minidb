@@ -48,3 +48,7 @@ After `make compile`, run `java -cp build/classes dev.srikar.minidb.InspectCli b
 ## Versioned review policy (local collaboration preview)
 
 Call `StorageInspection.review(path, new StorageInspection.Policy(1, "review", 2, 0, 1, 1048576))` for a typed, versioned policy covering maximum trailing bytes, minimum committed frames and maximum committed bytes. The result contains the policy and snapshot with stable findings. Invalid files still fail closed; no truncation or recovery is performed. Profiles are Java records for trusted local callers, not a hosted registry or a new CLI file format.
+
+## Audit evidence preview
+
+Call `StorageInspection.evidence(path, policy)`. The digest binds inspection counts, policy and result, not database contents. Different files with identical counts can match. Inspection remains read-only and corruption still fails. Length-prefixed UTF-8 fields are hashed; retain the digest independently. Not signed or immutable logging.
