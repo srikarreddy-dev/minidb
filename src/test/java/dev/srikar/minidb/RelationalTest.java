@@ -58,6 +58,11 @@ public final class RelationalTest {
                 1,"review",3,200,2,committed)).passed(),"policy boundary");
         fails(IllegalArgumentException.class,()->new StorageInspection.Policy(2,"review",1,0,0,0));
         check(Files.size(path)==committed+200,"policy does not truncate");
+        var evidence=StorageInspection.evidence(path,policy);
+        check(evidence.equals(StorageInspection.evidence(path,policy)),"stable evidence");
+        check(!evidence.sha256().equals(StorageInspection.evidence(path,
+                new StorageInspection.Policy(1,"review",3,0,3,committed-1)).sha256()),"policy bound");
+        check(Files.size(path)==committed+200,"evidence does not truncate");
         var buffer = new java.io.ByteArrayOutputStream();
         try (var out = new java.io.PrintStream(buffer)) {
             check(InspectCli.run(new String[]{path.toString(), "--require-clean"}, out, out)==3,

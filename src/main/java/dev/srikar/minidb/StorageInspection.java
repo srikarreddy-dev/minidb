@@ -31,6 +31,32 @@ public final class StorageInspection {
         if (report.committedBytes() > policy.maxCommittedBytes()) findings.add("committed_bytes");
         return new Review(policy, report, java.util.List.copyOf(findings), findings.isEmpty());
     }
+    public record Evidence(Review review, String sha256) {}
+    public static Evidence evidence(Path path, Policy policy) throws IOException {
+        var review = review(path, policy);
+        var r = review.report();
+        return new Evidence(review, evidenceDigest("minidb-inspection-v1", policy.profileId(),
+                Integer.toString(policy.revision()), Long.toString(policy.maxTrailingBytes()),
+                Long.toString(policy.minFrames()), Long.toString(policy.maxCommittedBytes()),
+                Long.toString(r.frames()), Long.toString(r.committedBytes()),
+                Long.toString(r.payloadBytes()), Long.toString(r.trailingBytes()),
+                Boolean.toString(review.passed()), String.join(",", review.findings())));
+    }
+
+    private static String evidenceDigest(String... fields) {
+        try {
+            var digest = java.security.MessageDigest.getInstance("SHA-256");
+            for (String field : fields) {
+                byte[] raw = field.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                digest.update(java.nio.ByteBuffer.allocate(4).putInt(raw.length).array());
+                digest.update(raw);
+            }
+            return java.util.HexFormat.of().formatHex(digest.digest());
+        } catch (java.security.NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 unavailable", error);
+        }
+    }
+
     public static Report inspect(Path path) throws IOException {
         try (var channel = FileChannel.open(path, StandardOpenOption.READ);
                 var lock = channel.tryLock(0, Long.MAX_VALUE, true)) {
