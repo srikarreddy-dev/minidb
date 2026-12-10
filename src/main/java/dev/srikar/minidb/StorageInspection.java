@@ -1,0 +1,55 @@
+package dev.srikar.minidb;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.zip.CRC32;
+
+/** Offline inspection of the relational frame format without recovery or truncation. */
+public final class StorageInspection {
+    private StorageInspection() {}
+    public record Report(long frames, long committedBytes, long payloadBytes, long trailingBytes) {}
+    public static Report inspect(Path path) throws IOException {
+        try (var channel = FileChannel.open(path, StandardOpenOption.READ);
+                var lock = channel.tryLock(0, Long.MAX_VALUE, true)) {
+            if (lock == null) throw new IOException("database is busy");
+            long size = channel.size(), offset = 0, frames = 0, payload = 0;
+            if (size > 1024L * 1024 * 1024) throw new IOException("inspection size limit");
+            int page = PageStore.PAGE_SIZE;
+            while (size - offset >= page) {
+                ByteBuffer header = read(channel, offset, page);
+                int magic = header.getInt(), length = header.getInt();
+                long generation = header.getLong();
+                int checksum = header.getInt(), headerCrc = header.getInt();
+                CRC32 prefix = new CRC32();
+                prefix.update(header.array(), 0, 20);
+                if (magic != 0x4d444231 || length < 1 || length > PageStore.MAX_IMAGE
+                        || generation != frames + 1 || (int) prefix.getValue() != headerCrc) {
+                    throw new IOException("invalid frame header at " + offset);
+                }
+                long frame = page + ((length + (long) page - 1) / page) * page;
+                if (size - offset < frame) break;
+                CRC32 crc = new CRC32();
+                for (int i = 0; i < length; i += page) {
+                    crc.update(read(channel, offset + page + i, Math.min(page, length - i)).array());
+                }
+                if ((int) crc.getValue() != checksum) throw new IOException("image checksum mismatch");
+                frames++;
+                payload += length;
+                offset += frame;
+            }
+            return new Report(frames, offset, payload, size - offset);
+        }
+    }
+    private static ByteBuffer read(FileChannel channel, long offset, int length) throws IOException {
+        ByteBuffer buffer = ByteBuffer.allocate(length);
+        while (buffer.hasRemaining()) {
+            if (channel.read(buffer, offset + buffer.position()) <= 0) {
+                throw new IOException("short read");
+            }
+        }
+        return buffer.flip();
+    }
+}

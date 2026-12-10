@@ -47,6 +47,9 @@ public final class RelationalTest {
             committed=Files.size(path);
         }
         Files.write(path,new byte[200],StandardOpenOption.APPEND);
+        var inspection=StorageInspection.inspect(path);
+        check(inspection.frames()==2 && inspection.trailingBytes()==200,"read-only inspection");
+        check(Files.size(path)==committed+200,"inspection does not truncate");
         try(PageStore store=new PageStore(path,2)){
             check(store.generation()==2,"recovered generation");check(Arrays.equals(data,store.latest()),"recovered image");
             check(Files.size(path)==committed,"partial tail truncated");
@@ -58,6 +61,7 @@ public final class RelationalTest {
         try(FileChannel c=FileChannel.open(path,StandardOpenOption.WRITE)){
             c.write(ByteBuffer.wrap(new byte[]{(byte)(data[0]^1)}),3L*PageStore.PAGE_SIZE);
         }
+        fails(IOException.class,()->StorageInspection.inspect(path));
         fails(IOException.class,()->{try(PageStore ignored=new PageStore(path,1)){}});
     }
     static void sql(Path path)throws Exception{
