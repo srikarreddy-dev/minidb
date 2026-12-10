@@ -1,5 +1,7 @@
 # MiniDB
 
+[Product guide and edition roadmap](docs/product-guide.md) — usage, limits and planned commercial tiers.
+
 [![CI](https://github.com/srikarreddy-dev/minidb/actions/workflows/ci.yml/badge.svg)](https://github.com/srikarreddy-dev/minidb/actions/workflows/ci.yml)
 
 **An educational Java database engine: B+ tree indexing, fixed-size page snapshots, a typed SQL subset and transactional recovery.**
