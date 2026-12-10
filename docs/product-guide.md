@@ -20,7 +20,7 @@ Call `dev.srikar.minidb.StorageInspection.inspect(Path.of("build/inventory.db"))
 | Edition | Scope | Release requirement |
 |---|---|---|
 | Community | Existing documented core | Available; version and limitations in README |
-| Pro | Read-only page-frame inspection; Versioned integrity report CLI, storage analysis and recovery guidance | Preview available; remaining features require documented API, positive and negative tests, clean-install verification and versioned outputs |
+| Pro | Read-only page-frame inspection and versioned JSON CLI; storage analysis and recovery guidance | Preview available; remaining features require documented API, positive and negative tests, clean-install verification and versioned outputs |
 | Team | Shared review reports and approved maintenance runbooks | Planned; demonstrate scope isolation, authorized collaboration, configuration history and conflict handling |
 | Enterprise | Authenticated service boundary, backup/restore verification, change records and durability review | Planned; threat model, least privilege, recovery/retention tests, independent review and support terms |
 | Commercial/OEM | Support, integration and separately negotiated add-ons | Not offered; ownership, dependency and written agreement review required |
@@ -40,3 +40,7 @@ Existing MIT grants remain unchanged. Publicly released preview code is not prop
 - [ ] Confirm ownership and notices; obtain approval of commercial terms.
 - [ ] Publish versioned artifacts, user/administrator guides and upgrade/rollback notes.
 - [ ] Independently review and document support/security contact arrangements.
+
+## Integrity CLI preview
+
+After `make compile`, run `java -cp build/classes dev.srikar.minidb.InspectCli build/inventory.db --require-clean` on a closed relational page-store database. JSON fields are schema_version, frames, committed_bytes, payload_bytes and trailing_bytes. Exit 0 means the report succeeded, 3 means trailing bytes violate the optional clean-tail gate, and 2 means invalid input, busy or unreadable storage, or frame corruption. Without the gate, trailing bytes are reported rather than rejected. This CLI never opens the write/recovery path.
