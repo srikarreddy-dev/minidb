@@ -50,6 +50,16 @@ public final class RelationalTest {
         var inspection=StorageInspection.inspect(path);
         check(inspection.frames()==2 && inspection.trailingBytes()==200,"read-only inspection");
         check(Files.size(path)==committed+200,"inspection does not truncate");
+        var buffer = new java.io.ByteArrayOutputStream();
+        try (var out = new java.io.PrintStream(buffer)) {
+            check(InspectCli.run(new String[]{path.toString(), "--require-clean"}, out, out)==3,
+                    "unclean tail exit code");
+            check(buffer.toString().contains("\"trailing_bytes\":200"),"JSON report");
+            check(InspectCli.run(new String[]{path.toString()}, out, out)==0,"report-only exit");
+            check(InspectCli.run(new String[]{path.toString()+".missing"}, out, out)==2,
+                    "missing database exit");
+        }
+        check(Files.size(path)==committed+200,"CLI does not truncate");
         try(PageStore store=new PageStore(path,2)){
             check(store.generation()==2,"recovered generation");check(Arrays.equals(data,store.latest()),"recovered image");
             check(Files.size(path)==committed,"partial tail truncated");
