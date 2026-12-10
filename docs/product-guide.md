@@ -44,3 +44,7 @@ Existing MIT grants remain unchanged. Publicly released preview code is not prop
 ## Integrity CLI preview
 
 After `make compile`, run `java -cp build/classes dev.srikar.minidb.InspectCli build/inventory.db --require-clean` on a closed relational page-store database. JSON fields are schema_version, frames, committed_bytes, payload_bytes and trailing_bytes. Exit 0 means the report succeeded, 3 means trailing bytes violate the optional clean-tail gate, and 2 means invalid input, busy or unreadable storage, or frame corruption. Without the gate, trailing bytes are reported rather than rejected. This CLI never opens the write/recovery path.
+
+## Versioned review policy (local collaboration preview)
+
+Call `StorageInspection.review(path, new StorageInspection.Policy(1, "review", 2, 0, 1, 1048576))` for a typed, versioned policy covering maximum trailing bytes, minimum committed frames and maximum committed bytes. The result contains the policy and snapshot with stable findings. Invalid files still fail closed; no truncation or recovery is performed. Profiles are Java records for trusted local callers, not a hosted registry or a new CLI file format.

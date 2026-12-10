@@ -11,6 +11,26 @@ import java.util.zip.CRC32;
 public final class StorageInspection {
     private StorageInspection() {}
     public record Report(long frames, long committedBytes, long payloadBytes, long trailingBytes) {}
+    public record Policy(int schemaVersion, String profileId, int revision,
+            long maxTrailingBytes, long minFrames, long maxCommittedBytes) {
+        public Policy {
+            if (schemaVersion != 1 || profileId == null || !profileId.matches("[A-Za-z0-9_-]{1,64}")
+                    || revision < 1 || maxTrailingBytes < 0 || minFrames < 0
+                    || maxCommittedBytes < 0) {
+                throw new IllegalArgumentException("invalid inspection policy");
+            }
+        }
+    }
+    public record Review(Policy policy, Report report, java.util.List<String> findings,
+            boolean passed) {}
+    public static Review review(Path path, Policy policy) throws IOException {
+        var report = inspect(path);
+        var findings = new java.util.ArrayList<String>();
+        if (report.trailingBytes() > policy.maxTrailingBytes()) findings.add("trailing_bytes");
+        if (report.frames() < policy.minFrames()) findings.add("minimum_frames");
+        if (report.committedBytes() > policy.maxCommittedBytes()) findings.add("committed_bytes");
+        return new Review(policy, report, java.util.List.copyOf(findings), findings.isEmpty());
+    }
     public static Report inspect(Path path) throws IOException {
         try (var channel = FileChannel.open(path, StandardOpenOption.READ);
                 var lock = channel.tryLock(0, Long.MAX_VALUE, true)) {
