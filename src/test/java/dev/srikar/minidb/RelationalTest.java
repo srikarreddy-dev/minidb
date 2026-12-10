@@ -50,6 +50,14 @@ public final class RelationalTest {
         var inspection=StorageInspection.inspect(path);
         check(inspection.frames()==2 && inspection.trailingBytes()==200,"read-only inspection");
         check(Files.size(path)==committed+200,"inspection does not truncate");
+        var policy=new StorageInspection.Policy(1,"review",2,0,3,committed-1);
+        var review=StorageInspection.review(path,policy);
+        check(!review.passed()&&review.findings().equals(
+                List.of("trailing_bytes","minimum_frames","committed_bytes")),"policy findings");
+        check(StorageInspection.review(path,new StorageInspection.Policy(
+                1,"review",3,200,2,committed)).passed(),"policy boundary");
+        fails(IllegalArgumentException.class,()->new StorageInspection.Policy(2,"review",1,0,0,0));
+        check(Files.size(path)==committed+200,"policy does not truncate");
         var buffer = new java.io.ByteArrayOutputStream();
         try (var out = new java.io.PrintStream(buffer)) {
             check(InspectCli.run(new String[]{path.toString(), "--require-clean"}, out, out)==3,
