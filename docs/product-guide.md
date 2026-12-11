@@ -52,3 +52,7 @@ Call `StorageInspection.review(path, new StorageInspection.Policy(1, "review", 2
 ## Audit evidence preview
 
 Call `StorageInspection.evidence(path, policy)`. The digest binds inspection counts, policy and result, not database contents. Different files with identical counts can match. Inspection remains read-only and corruption still fails. Length-prefixed UTF-8 fields are hashed; retain the digest independently. Not signed or immutable logging.
+
+## Release source inventory
+
+Run `python3 tools/release_inventory.py > /tmp/source-inventory.json` from a clean repository root and `python3 tools/release_inventory.py --verify /tmp/source-inventory.json` against the same revision. CI tests the inventory tool and archives a bounded, deterministic manifest of tracked regular files, Git blob IDs and SHA-256 hashes of checkout bytes. Dirty tracked files and unsupported file types fail closed; untracked files are intentionally excluded. This requires a trusted checkout with no concurrent writer, and line-ending conversion can change hashes. It is a source inventory, not a dependency SBOM, signed provenance, reproducible binary build or security certification. Retain the manifest independently.
